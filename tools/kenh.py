@@ -335,7 +335,9 @@ def c_mark(a, X):
 
 # ---------------------------------------------------------------- YouTube
 def _yt(cid, interactive=False, force=False):
-    yd = os.path.join(ROOT, '.mega-shot', 'youtube'); cs = os.path.join(yd, 'client_secret.json'); tk = os.path.join(yd, f'token_{cid}.json')
+    yd = os.path.join(ROOT, '.mega-shot', 'youtube'); tk = os.path.join(yd, f'token_{cid}.json')
+    proj = ((profile(cid).get('dang') or {}).get('du_an_google') or '').strip()      # kenh.yaml -> dang.du_an_google: proj2  => OAuth client .mega-shot/youtube/client_secret_proj2.json (own API quota per Google project)
+    cs = os.path.join(yd, f'client_secret_{proj}.json' if proj else 'client_secret.json')
     from google.oauth2.credentials import Credentials
     from google.auth.transport.requests import Request
     from googleapiclient.discovery import build

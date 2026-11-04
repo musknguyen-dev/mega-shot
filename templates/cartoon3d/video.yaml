@@ -1,15 +1,29 @@
-# video.yaml — cartoon-in-3D story short. Edit it, then run: xp narrate → xp preview → xp mix → xp render → xp export → xp check → xp frameqa
-# Script formula (hook paradox → setting → escalation → "You see," → ironic payoff): references/cartoon-3d-story.md
+# video.yaml — cartoon-in-3D story short (template cartoon3d). Full recipe: references/cartoon-3d-story.md
+# Order: research (nghien_cuu.md) → script (formula below) → independent fact-check → xp narrate → xp score → xp preview → xp mix → xp render → xp export → xp frameqa
+# Script formula: hook = paradox stated as fact · setting · 3–6 escalating beats · "Wait…?" · "You see," + everyday analogy · ironic payoff (ends on the last word)
 name: __TEN__
 format: __KHUNG__
 language: en
 loudness: -14
-voice: { sample: documentarian, volume: 0.55, speed: 1.0, seed: 1234 }
-style: { accent: "#7fd8bf" }
+# ONE voice for the whole video: design or record one reference once (xp voice add …), then every line is cloned from it.
+# engine voxcpm2 = VoiceStudio's Apache-2.0 model (commercial use OK); the app's default OmniVoice is non-commercial.
+voice: { sample: documentarian, engine: voxcpm2, volume: 0.6, speed: 1.15, seed: 7 }
+style: { accent: "#ffd34a", subtitle_style: word-burst }
 sfx: { auto: false }
+pacing: { gap: 0.05, pause: 0.12 }
+score: { music: jig, bed: sea, music_level: 0.3, sfx_level: 0.55, sting: true }
 scenes:
   - id: hook
-    narration: Seventy-four soldiers knocked down an iron bridge just by walking across it.
-  - id: setting
-    extra: 1.0
-    narration: This is where your story's setting goes, in the present tense, with one concrete number.
+    mood: curious
+    bed: none
+    fx: [{ sfx: steps, t: 0.2, until: trials }, { sfx: pop, at: trials }]
+    narration: In 1747, a ship's surgeon ran one of the first controlled trials in history.
+  - id: test
+    mood: comic
+    bed: none
+    fx: [{ sfx: pop, at: oranges }, { sfx: tink, at: lemon, n: 3, every: 0.1 }]
+    narration: Twelve sick sailors, six pairs. One pair got two oranges and a lemon a day.
+  - id: payoff
+    mood: final
+    fx: [{ sfx: whoosh, at: back }, { sfx: thump, at: back, offset: 0.5 }, { sfx: hurrah, at: duty }]
+    narration: Within a week, one of them was back on duty.

@@ -582,14 +582,16 @@ def cmd_am(a):
     else:                                                                        # no narration at all (music/SFX-only videos, e.g. games/warm-ups): silent voice bed, no voice stem
         ins += ['-f', 'lavfi', '-t', f'{D:.3f}', '-i', 'anullsrc=r=48000:cl=stereo']; fc += '[0]aformat=sample_rates=48000:channel_layouts=stereo[vo];'; n = 1
     fc_giong = fc                                                  # voice-only stem → build/giong.wav (xp check looks for clicks at joins here; SFX/music hits are intended)
-    m = s.get('nhac')
+    m = s.get('nhac'); scr = s.get('score')
+    if scr is not None and not (m and m.get('file')) and os.path.exists('build/score_music.wav'):   # xp score: music composed to this picture
+        m = {'file': 'build/score_music.wav', 'am_luong': (scr or {}).get('music_level', .3), 'exact': True}
     if m and m.get('soan'):                                                      # composed for this video (xp nhac): exact length, no looping
         m = {**m, 'file': cmd_nhac(quiet=True), 'tu': 0, 'den': None}
-    if m and m.get('file') and s.get('khung') == '16x9' and not m.get('giu'):          # long YouTube videos (16:9): voice + natural sound only (by design); nhac.giu: true to keep the music anyway
+    if m and m.get('file') and s.get('khung') == '16x9' and not m.get('giu') and not m.get('exact'):          # long YouTube videos (16:9): voice + natural sound only (by design); nhac.giu: true to keep the music anyway
         log('16:9 YouTube → background music dropped (set nhac.giu: true to keep it)'); m = None
     if m and m.get('file'):
         tu, den = float(m.get('tu', 0)), m.get('den'); md = (float(den) if den else dur_of(m['file'])) - tu   # nhac.tu / nhac.den: use only part of the track (skip a silent stretch mid-track)
-        reps = max(1, int(D // max(md - 8, 1)) + 1); xf = min(4, md / 3)
+        reps = 1 if m.get('exact') else max(1, int(D // max(md - 8, 1)) + 1); xf = min(4, md / 3)
         # beat-aligned loop (lesson learned: the 4 s end↔start crossfade laid the fading outro over the intro → the beat stumbled ~3 s mid-video):
         # cut on a strong beat before the ending, restart on the first beat, crossfade a whole number of beats
         lp = vong_nhip(s, m['file']) if reps > 1 and not m.get('soan') and not m.get('tu') and not m.get('den') else None
@@ -597,14 +599,15 @@ def cmd_am(a):
         mi = n; ins += sum([['-i', m['file']] for _ in range(reps)], [])
         # trim silence at the start/end of the track before looping (a track with 4 s of silence at the start once left a hole in the music mid-video)
         trim = (f'atrim={tu}' + (f':{den}' if den else '') + ',asetpts=PTS-STARTPTS,' if tu or den else '') + 'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse'
-        if m.get('soan'): trim = 'anull'                                          # composed to the picture: keep its exact timing
+        if m.get('soan') or m.get('exact'): trim = 'anull'                        # composed to the picture: keep its exact timing
         if lp: trim = f'atrim={tu:.3f}:{den:.3f},asetpts=PTS-STARTPTS'
         for r in range(reps): fc += f'[{mi + r}]{trim}[m{r}];'
         chain = '' if reps == 1 else f'[m0][m1]acrossfade=d={xf}[x1];'
         for r in range(2, reps): chain += f'[x{r - 1}][m{r}]acrossfade=d={xf}[x{r}];'
         last = '[m0]' if reps == 1 else f'[x{reps - 1}]'
         if reps > 1: fc += chain
-        fc += f"{last}atrim=0:{D},aformat=sample_rates=48000:channel_layouts=stereo,volume={m.get('am_luong', .6)},afade=t=in:d=1.5,afade=t=out:st={max(D - 4, 0)}:d=4[mu];"
+        fades = f"afade=t=out:st={max(D - .3, 0):.3f}:d=0.3" if m.get('exact') else f"afade=t=in:d=1.5,afade=t=out:st={max(D - 4, 0)}:d=4"   # composed music ends on its own sting
+        fc += f"{last}atrim=0:{D},aformat=sample_rates=48000:channel_layouts=stereo,volume={m.get('am_luong', .6)},{fades}[mu];"
         if m.get('tu_ha', True): fc += f"[vo]asplit=2[v][sc];[mu][sc]sidechaincompress=threshold=0.04:ratio={float(m['tu_ha']) if not isinstance(m.get('tu_ha', True), bool) else 2.5}:attack=40:release=600[md];[v][md]amix=inputs=2:normalize=0:duration=first[o0]"
         else: fc += '[vo][mu]amix=inputs=2:normalize=0:duration=first[o0]'
     else: fc += '[vo]anull[o0]'
@@ -612,8 +615,12 @@ def cmd_am(a):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import sfx
     book = json.load(open('giay_phep.json', encoding='utf-8')) if os.path.exists('giay_phep.json') else {}
     nfx = sfx.build_track(find_root('.'), s, tl, book)
-    if nfx: fi = len([x for x in ins if x == '-i']); ins += ['-i', 'build/sfx.wav']; fc += f';[{fi}]aformat=sample_rates=48000:channel_layouts=stereo[fx];[o0][fx]amix=inputs=2:normalize=0:duration=first[o]'
-    else: fc += ';[o0]anull[o]'
+    if nfx: fi = len([x for x in ins if x == '-i']); ins += ['-i', 'build/sfx.wav']; fc += f';[{fi}]aformat=sample_rates=48000:channel_layouts=stereo[fx];[o0][fx]amix=inputs=2:normalize=0:duration=first[o1]'
+    else: fc += ';[o0]anull[o1]'
+    if scr is not None and os.path.exists('build/score_sfx.wav'):                 # xp score: effects placed on the spoken words
+        fi = len([x for x in ins if x == '-i']); ins += ['-i', 'build/score_sfx.wav']; nfx += 1
+        fc += f";[{fi}]aformat=sample_rates=48000:channel_layouts=stereo,volume={(scr or {}).get('sfx_level', .55)}[sx];[o1][sx]amix=inputs=2:normalize=0:duration=first[o]"
+    else: fc += ';[o1]anull[o]'
     run(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', fc, '-map', '[o]', '-ar', '48000', 'build/mix_tho.wav'])
     if n_giong: run(['ffmpeg', '-v', 'error', '-y', *ins[:2 * n_giong], '-filter_complex', fc_giong.rstrip(';'), '-map', '[vo]', '-ar', '48000', 'build/giong.wav'])
     # normalize loudness for social media (2-pass loudnorm: measure, then adjust linearly, no distortion)
@@ -995,6 +1002,11 @@ def cmd_frameqa(a):
     cmd = [sys.executable, os.path.join(here, 'frame_qa.py'), a.video, '--out', a.out] + (['--shots', a.shots] if a.shots else [])
     sys.exit(subprocess.run(cmd).returncode)
 
+def cmd_score(a):
+    if not os.path.exists('build/timeline.json'): die('run xp timeline (or xp narrate) first')
+    cmd = ['uv', 'run', '--quiet', '--no-project', '--with', 'numpy', '--with', 'scipy', '--with', 'pyyaml', 'python', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cartoon_audio', 'score.py')]
+    sys.exit(subprocess.run(cmd).returncode)
+
 def cmd_sfxgen(a):
     here = os.path.dirname(os.path.abspath(__file__))
     cmd = ['uv', 'run', '--quiet', '--no-project', '--with', 'numpy', '--with', 'scipy', 'python', os.path.join(here, 'cartoon_audio', 'sfxgen.py'), a.action] + ([a.name] if a.name else []) + a.kv + ['--seed', str(a.seed)] + (['--out', a.out] if a.out else [])
@@ -1112,6 +1124,25 @@ def cmd_tainguyen(a):
             g = files['gltf'][res]['gltf']; fetch(g['url'], os.path.join(d, os.path.basename(g['url']))); out.append(os.path.basename(g['url']))
             for rel, inc in g.get('include', {}).items(): fetch(inc['url'], os.path.join(d, rel)); out.append(rel)
         reg[f'polyhaven/{a.ma}'] = {'loai': kind, 'ten': info['name'], 'tac_gia': list(info.get('authors', {}).keys()), 'giay_phep': 'CC0', 'nguon': f'https://polyhaven.com/a/{a.ma}', 'do_phan_giai': res, 'file': out, 'ngay': time.strftime('%Y-%m-%d')}
+    elif a.nguon_loai == 'kenney':   # kenney.nl 3D kits (CC0): the zip link is signed per session → page → /download-link/<hex> → zip, one cookie jar
+        import http.cookiejar, zipfile, io
+        kit = re.sub(r'[^a-z0-9-]', '', a.ma.lower()); d = os.path.join(base, 'kenney', kit)
+        if os.path.isdir(os.path.join(d, 'Models', 'glb')): log('already have', os.path.relpath(d, root))
+        else:
+            op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())); hd = {**UA, 'Referer': f'https://kenney.nl/assets/{kit}'}
+            op.open(urllib.request.Request(f'https://kenney.nl/assets/{kit}', headers=hd), timeout=60).read()
+            link = json.load(op.open(urllib.request.Request('https://kenney.nl/download-link/' + f'assets/{kit}'.encode().hex(), headers=hd), timeout=60)).get('url')
+            if not link: die(f'kenney: no download link for "{kit}" (check the name on kenney.nl/assets)')
+            data = op.open(urllib.request.Request(link, headers=hd), timeout=600).read(); os.makedirs(d, exist_ok=True)
+            with zipfile.ZipFile(io.BytesIO(data)) as z:   # untrusted archive: extract members safely inside d only
+                for m in z.infolist():
+                    p = os.path.normpath(os.path.join(d, m.filename))
+                    if not p.startswith(os.path.normpath(d) + os.sep) or m.is_dir(): continue
+                    os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(z.read(m))
+            g = os.path.join(d, 'Models', 'GLB format')
+            if os.path.isdir(g): os.replace(g, os.path.join(d, 'Models', 'glb'))   # the preview server cannot serve paths with spaces
+            log(f'downloaded kenney/{kit} · {len(data) / 1048576:.1f} MB · models in kenney/{kit}/Models/glb/')
+        reg[f'kenney/{kit}'] = {'loai': '3d-kit', 'ten': kit, 'tac_gia': ['Kenney'], 'giay_phep': 'CC0', 'nguon': f'https://kenney.nl/assets/{kit}', 'ngay': time.strftime('%Y-%m-%d')}
     else:
         if not (a.ten and a.giay_phep and a.nguon): die('downloading from a url needs --name, --license, --source')
         dst = os.path.join(base, a.ten); fetch(a.ma, dst)
@@ -1356,7 +1387,7 @@ def main():
         p.add_argument('--fps', type=int, default=30); p.add_argument('--page', dest='trang', default='film.html'); p.add_argument('--limit', dest='gioi_han', type=float, default=29); p.set_defaults(f=f)
     sp.add_parser('timeline', help='rebuild build/timeline.json without generating voice').set_defaults(f=cmd_mocthoigian)
     p = sp.add_parser('assets', help='search, score, download and cut footage/images for scenes with `tim`'); p.add_argument('canh', nargs='*', metavar='scene'); p.add_argument('--fps', type=int, default=30); p.set_defaults(f=cmd_timtainguyen)
-    p = sp.add_parser('download', help='download one asset (polyhaven <id> | url <link>) and log its licence'); p.add_argument('nguon_loai', choices=['polyhaven', 'url'], metavar='kind'); p.add_argument('ma', metavar='id_or_url')
+    p = sp.add_parser('download', help='download one asset (polyhaven <id> | kenney <kit, e.g. pirate-kit> | url <link>) and log its licence'); p.add_argument('nguon_loai', choices=['polyhaven', 'kenney', 'url'], metavar='kind'); p.add_argument('ma', metavar='id_or_url')
     p.add_argument('--resolution', dest='do_phan_giai', default='2k'); p.add_argument('--name', dest='ten'); p.add_argument('--license', dest='giay_phep'); p.add_argument('--source', dest='nguon'); p.set_defaults(f=cmd_tainguyen)
     p = sp.add_parser('art', help='render scenes with `huashu:` (sketch/whiteboard, Kurzgesagt 2D, kinetic type, 3b1b…) timed to the narration'); p.add_argument('canh', nargs='*', metavar='scene')
     p.add_argument('--redo', action='store_true'); p.set_defaults(f=mod('huashu'))
@@ -1376,6 +1407,7 @@ def main():
     p = sp.add_parser('grade', help='colour-match footage shots + film look (`mau: { kieu: am-dien-anh|net-tuong-phan|khong, muc: 0.6 }`); runs after `assets` automatically'); p.add_argument('canh', nargs='*', metavar='scene'); p.add_argument('--force', action='store_true', help='grade again even if already graded (stacks — prefer re-extracting)'); p.set_defaults(f=cmd_grade)
     p = sp.add_parser('check', help='quality check of the export · `check script` scores the script before narration'); p.add_argument('loai', nargs='?', choices=['script'], metavar='script'); p.set_defaults(f=cmd_kiemtra)
     p = sp.add_parser('frameqa', help='frame-by-frame QA of a rendered video: black/white/frozen/pop frames, loudness, per-shot colour stats, 2 s contact sheets (tools/frame_qa.py)'); p.add_argument('video'); p.add_argument('--out', default='build/frameqa'); p.add_argument('--shots', help='JSON with shots / planned flashes and crossfades'); p.set_defaults(f=cmd_frameqa)
+    sp.add_parser('score', help='synthesised music (jig, mood per scene) + sound effects on spoken words from video.yaml `score:` / `mood:` / `fx:` → build/score_*.wav (xp mix picks them up)').set_defaults(f=cmd_score)
     p = sp.add_parser('sfxgen', help='procedural cartoon sound effects, nothing to download: `sfxgen list` | `sfxgen render <name> [k=v …] [--seed N] [--out file.wav]`'); p.add_argument('action', choices=['list', 'render']); p.add_argument('name', nargs='?'); p.add_argument('kv', nargs='*'); p.add_argument('--seed', type=int, default=7); p.add_argument('--out'); p.set_defaults(f=cmd_sfxgen)
     p = sp.add_parser('publish', help='publishing package: titles, description, tags, hashtags, captions, credits'); p.set_defaults(f=cmd_dangbai)
     p = sp.add_parser('sfx', help='sound library: kenney.nl CC0 packs + natural sounds (kenney list | kenney add <pack…>|all | add <file> --name --license --source | search <words> | list)')

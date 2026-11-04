@@ -14,7 +14,7 @@ English names; old Vietnamese names (last column) still work.
 | `narrate` | narration per scene (`--redo <ids>`, `--import-from <dir>` recorded audio) | `giong` |
 | `timeline` | rebuild the timeline without generating voice | `mocthoigian` |
 | `assets [scene…]` | search, score, download and cut footage/images | `timtainguyen` |
-| `download polyhaven\|url <id>` | one asset + licence log (`--resolution`, `--name`, `--license`, `--source`) | `tainguyen` |
+| `download polyhaven\|kenney\|url <id>` | one asset + licence log (`--resolution`, `--name`, `--license`, `--source`); `kenney <kit>` = a kenney.nl CC0 3D kit (pirate-kit, food-kit, …) → `assets/kenney/<kit>/Models/glb/` | `tainguyen` |
 | `art [scene…]` | render `huashu:` scenes timed to the narration (`--redo`) | — |
 | `prompts` / `images` | write AI image prompts / import AI images | `loinhac` / `anh` |
 | `blender [scene…]` | Blender scenes (`--only-frame N`, `--draft`, `--redo`, `--from`) | — |
@@ -26,7 +26,10 @@ English names; old Vietnamese names (last column) still work.
 | `clip <link>` | licence-checked download + analysis of an online video → ready `search` entries (`--consent`, `--name`, `--no-words`) | — |
 | `taitao <image>` (`restore`) | analyse and rebuild an image sharper/cleaner/larger (`--scale`) | — |
 | `grade [scene…]` | colour-match footage shots + look (`--force`) | — |
-| `mix` | mix voice, music, SFX | `am` |
+| `mix` | mix voice, music, SFX (uses `xp score` stems when `score:` is set: music not looped, ducked; SFX stem on top) | `am` |
+| `score` | synthesized music (jig, `mood:` per scene) + effects on spoken words (`fx:`) → `build/score_*.wav` (references/cartoon-3d-story.md) | — |
+| `frameqa <video>` | frame-by-frame QA: black/white/frozen/pop frames, loudness, per-shot colour stats, 2 s contact sheets | — |
+| `sfxgen list\|render <name> [k=v]` | procedural cartoon sound effects (creak, splash, whoosh, crowd…), no downloads | — |
 | `review` | dropped words, subtitles vs speech, text overflowing the frame, the first 3 seconds, on-screen reading time — BEFORE rendering (`--skip-read`) | `soat` |
 | `cast-design new\|draw\|score\|cast\|lock\|yaml\|list` | AI design loop for code-drawn 2D characters (`characters-ai-loop.md`) | `nhanvat` |
 | `redraw phan-tich\|ve\|doi-mau\|mo-rong\|rig` | redraw a flat illustration as SVG, recolour, extend, cut-out rig (`ve-lai.md`) | `ve-lai` |

@@ -4,7 +4,7 @@ description: "Makes finished narrated videos from an idea, driven by one video.y
 license: MIT
 compatibility: "Needs a terminal agent that can run shell commands; uv + FFmpeg; Chromium via Playwright; optional VoiceStudio (local TTS), Node.js, Blender; network access for stock footage/music search and optional downloads."
 metadata:
-  version: "2.3.0"
+  version: "2.4.0"
   author: "stevenguyenbt"
   homepage: "https://github.com/stevenguyenbt/mega-shot"
 ---
@@ -81,8 +81,16 @@ high-quality upload file, a < 29 MB phone preview, subtitles and a publishing pa
     `build/duyet_phim.md` filled by an independent reviewer (second agent if available, otherwise a separate careful
     pass) — pass = every dimension ≥ 7, average ≥ 8 ([references/quality-checks.md](references/quality-checks.md)).
     Optional: `xp frameqa <export.mp4>` checks every frame (black / white / frozen / pop frames, loudness, per-shot colour
-    stats, contact sheets). Story shorts in 2D-in-3D: [references/cartoon-3d-story.md](references/cartoon-3d-story.md);
-    synthesized effects without downloads: `xp sfxgen list`.
+    stats, contact sheets); synthesized effects without downloads: `xp sfxgen list`.
+
+**Cartoon-in-3D story shorts** (style `cartoon3d`: toy-like 3D figures with drawn faces in painted toon sets, ink
+outlines, word-timed camera and gags, synthesized jig + SFX) follow their own recipe — read
+[references/cartoon-3d-story.md](references/cartoon-3d-story.md) § Recipe before writing anything. In short:
+`xp download kenney pirate-kit` + `food-kit` → research + story script (hook paradox → escalation → "You see," → ironic
+payoff) + independent fact-check → `xp new <name> --template cartoon3d` → ONE reference voice, `voice.engine: voxcpm2`,
+`xp narrate` → edit `CAST` / `SHOTS` in `film.html` (characters from `figure3d.js`, sets from `toonsets.js`, timing and
+camera from `direct3d.js`) → `xp preview` → `xp score` (music + effects from `mood:` / `fx:` in video.yaml) → `xp mix`
+→ `xp render` → `xp export` → `xp frameqa` → independent review.
 11. **English subtitles:** `xp subtitles` writes `out/subtitles/en.todo.json` for non-English videos → you translate it
     to `en.json` (same ids, keep `_cues_sha`) → run `xp subtitles` again.
 12. **Deliver:** send/show the user the export and phone preview, and paste the title, caption and hashtags into chat

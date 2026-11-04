@@ -5,6 +5,21 @@ versioning: [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.4.0] — 2026-11-04 — cartoon-in-3D story shorts
+
+### Added
+- **3D figure kit**: `engine/backends/blender/figure_kit.py` builds `engine/backends/three/figure.glb` (one rig; robe or
+  tunic + stick-leg bodies; hats knit/tricorn/bicorne/wig/official/helmet/conical/bun; hair; belt, collar, kerchief,
+  epaulettes, buttons, cape). `figure3d.js`: presets (SAILOR3D, CAPTAIN3D, SURGEON3D, ADMIRAL3D, SOLDIER3D, OFFICIAL3D,
+  GENERAL3D), drawn face decal (14 expressions, moustache, goatee, beard, glasses), 13 poses incl. walk and talk, props.
+- **Set library** `toonsets.js` (stylised sea, sky dome, painted clouds, LOOKS, deck / sick bay / office / fleet / icebergs,
+  Kenney loader) and **director kit** `direct3d.js` (word-timed cues, camera keys with creeping holds and flip-kicks,
+  look blending, tossed props, 2D effect overlays).
+- `xp score`: synthesized jig + sound effects from `score:` / `mood:` / `moods:` / `fx:` in video.yaml; `xp mix` uses the
+  stems (music composed to the picture is not looped or trimmed). `xp download kenney <kit>` (CC0 3D kits, licence logged).
+- `toon3d.js`: ink pass (character cards as occluders, skinned meshes outlined in their posed shape) + `LensPass` depth of
+  field; `toonchar.js` 2D bean-head cards; `xp frameqa`, `xp sfxgen`, `voice.engine` (e.g. voxcpm2) for `xp narrate`.
+- Template `cartoon3d` rebuilt on the kits (CAST + SHOTS per scene); recipe in `references/cartoon-3d-story.md`.
 ## [2.3.0] — 2026-10-29 — macOS one-command install, Whisper sized for your machine
 
 ### Added

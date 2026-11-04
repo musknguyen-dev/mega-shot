@@ -6,6 +6,8 @@ Adapted from [claude-animated-shorts](https://github.com/mromidev/claude-animate
 renders with Remotion; mega-shot keeps its own three.js backend (`engine/backends/three/`) and takes only the
 parts that transfer: the **style bible and script formula** (below), the **look numbers**, the **post chain**
 (`toon3d.js`: ink, lens blur, grade), the **procedural SFX** (`xp sfxgen`) and the **frame QA** (`xp frameqa`).
+mega-shot adds its own **3D figure kit** (Blender → `figure.glb`), a **set library**, a **director kit** and `xp score`.
+Jump to **Recipe** for the step-by-step.
 
 Rules that come with it:
 - The look was measured from a reference channel studied privately. **Never copy its scripts, characters or shots and
@@ -80,12 +82,42 @@ Lock the picture's timing before making sound: any later timing change means re-
 - Rails at chest height crossing characters: put the lens ~2.5 m up so they cross legs, not torsos.
 - Cameras end up inside houses: cull anything blocking any camera ray.
 
-## Rendering notes for mega-shot
-- Start with `xp new <name> --template cartoon3d` (no downloads: a painted 3D world, `toonPost` ink, a bean-head card that walks and changes face). `toonPost` replaces `post()`; set `obj.layers.set(NOINK)` on sky, sprites and character cards.
-- `toon3d.js` ships the ink pass and a *starter* bean figure (`beanCard`: 5 faces, walk, arms). The reference's full character kit (14 expressions, outfits, crowds) and its custom lens blur are not ported: DoF uses mega-shot's `BokehPass` (`toonPost(C, { dof: { focus: 6 } })`).
-- Characters: bean figures drawn on a Canvas 2D texture (`toonCard`) as camera-facing planes, one pool of textures per pose.
-- Check rendered frames with `xp preview`, then `xp frameqa out/<video>.mp4`: black/white/frozen/pop frames and colour
-  stats per shot.
+## Recipe — make one video end to end (any agent)
+Building blocks (all in this skill): `figure3d.js` (3D characters, see below) · `toonsets.js` (sea, sky, clouds, LOOKS,
+sets: `deck`, `sickbay`, `office`, `fleet`, `icebergs`, `kenney()` loader) · `direct3d.js` (word times `W()`, camera
+`cam / creep / mix / applyCam / kick`, `mixLook`, `toss`, overlays `flash rain snow puff muzzle bubbleQ zzz sparkle glow`) ·
+`toon3d.js` (`toonPost`: ink → lens blur → bloom → grade; `passes.lens.set(focus, px)`) · `xp score` (music + SFX).
+Proven on `videos/c1-limeys` (14 scenes, 73 s): copy its `director.js` patterns for bigger shot lists.
+
+1. **Assets once per project:** `xp download kenney pirate-kit` and `xp download kenney food-kit` (CC0, logged in the
+   licence ledger; models land in `.mega-shot/assets/kenney/<kit>/Models/glb/`). Other Kenney kits work the same way
+   (`kenney('<model>', { kit })` path pattern in `toonsets.js`). `engine/backends/three/figure.glb` ships with the skill;
+   rebuild it only after editing `figure_kit.py` (Blender 4.5+: `xp setup` finds a portable copy in `.mega-shot/tools/`).
+2. **Research + script:** `nghien_cuu.md` with sources, then the formula above (~3.7 words/s, 55–70 s). Run
+   `xp check script` (it scores explainers; for stories treat hook / pivot / payoff as the gate) and **always an
+   independent fact-check** (second agent): soften any claim it cannot source ("historians say", "only a handful").
+3. **`xp new <name> --template cartoon3d`**, write the scenes into `video.yaml` (one `id` per beat, `narration`, `mood`,
+   `fx`), keep `voice.engine: voxcpm2` (VoiceStudio's Apache-2.0 model; the default OmniVoice is non-commercial).
+4. **One voice for the whole video:** design or clone ONE reference (`xp voice add … --consent` for a real person's voice,
+   with their permission) and narrate every line from it; never re-design per line (the owner rejected a video whose
+   voice drifted). `xp narrate` (~3 min per line on a 6 GB GPU) → then `speed: 1.15` re-times without re-synthesizing.
+   Preview before all lines exist: give a scene `duration:` + `txt: "<the line>"` instead of `narration:` — `W()` and
+   `xp score` spread the words over the scene.
+5. **Picture (`film.html`):** edit `CAST` (presets + height ≈1.7 m) and `SHOTS` — one function per scene returning
+   `{ set, look, cam, focus, blur, actors, fx }`. Time every reaction to a word with `K.W(scene, word)`; land it 0–3
+   frames early. Camera: wide/medium shots fov 46–56 for 9:16, close-ups 40–44; every hold uses `K.creep`; moves on a
+   word use `K.mix(a, b, K.eout(K.P(t, t0, t0 + .5)))`; impacts `K.kick(t)`. `blur` 8–13 px on close/medium shots, 0 on
+   wides. Place `C.draw` before overlays. Check with `xp preview --at …` (several times per scene: look for heads cut by
+   the frame, props blocking faces, cameras inside props, empty frames).
+6. **Sound:** `xp score` → `build/score_music.wav` (jig, `mood` per scene, `moods:` switches on words, final sting) +
+   `build/score_sfx.wav` (`fx:` on words, sea/wind beds). `xp mix` uses both (music not looped, ducked under the voice).
+7. **Render + QA:** `xp render` (~30–40 fps on an RTX 3050) → `xp export` → `xp frameqa out/<name>_9x16.mp4`: no black /
+   white / frozen frames except planned fades; every "pop" must be a planned cut, flash or kick (open the sheet).
+   Then an independent reviewer scores characters, sets, camera, timing, sound out of 10 with frame numbers.
+8. **Deliver** the phone preview (`out/*_xem_thu.mp4`) and the publish text; nothing goes public without the owner.
+
+Older pieces still available: `toonchar.js` (flat 2D bean-head *cards*, `cast()`) when a fully 2D look is wanted —
+cards are ink occluders (`userData.occlude`), never outline them.
 
 ## 3D figures (shared kit, reused by every video)
 One shape grammar for every character, measured from 2D-in-3D history shorts: white sphere head (a little wider than

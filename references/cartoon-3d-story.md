@@ -86,3 +86,21 @@ Lock the picture's timing before making sound: any later timing change means re-
 - Characters: bean figures drawn on a Canvas 2D texture (`toonCard`) as camera-facing planes, one pool of textures per pose.
 - Check rendered frames with `xp preview`, then `xp frameqa out/<video>.mp4`: black/white/frozen/pop frames and colour
   stats per shot.
+
+## 3D figures (shared kit, reused by every video)
+One shape grammar for every character, measured from 2D-in-3D history shorts: white sphere head (a little wider than
+tall, no nose / ears / neck) with a flat drawn face decal; body A = slim flared pawn robe with two black foot nubs (leads,
+officers, scholars); body B = short tunic + thin black stick legs (crew, soldiers, crowds); sleeve-tube arms with white
+ball hands; hats, hair and costume details are separate 3D parts on the same rig.
+- Build: `blender -b --factory-startup -P engine/backends/blender/figure_kit.py -- engine/backends/three/figure.glb`
+  (rig: root, hips, spine, head, upper_arm/forearm/hand .L/.R, thigh/shin .L/.R; parts rigidly skinned; materials named by
+  role: skin, face, body, body2, sleeve, legs, shoes, hat, hat2, trim, belt, collar, hair).
+- Use: `figure3d.js` → `await figure(C, SAILOR3D({ … }), { h: 1.7 })`, then every frame
+  `fig.set({ pose, face, walk, idle: t, seed, yaw, hold, sick, fx }, camera)`. Presets: SAILOR3D, CAPTAIN3D, SURGEON3D,
+  ADMIRAL3D, SOLDIER3D, OFFICIAL3D, GENERAL3D. Parts: hats knit / tricorn / bicorne / wig / official / helmet / conical /
+  bun; hair short / bun / locks; extras belt, collar (East-Asian robes only), kerchief, epaulettes, buttons, cape.
+- Face decal layout (512 px canvas = head width): brows 214 · eyes 258 (±64) · moustache 318 · mouth 350 · goatee 392;
+  a full beard frames cheeks and chin and leaves the mouth visible. Never use a beard colour close to the skin colour.
+- Poses: idle, walk, point, salute, armsUp, scratch, hold, cross, wave, shrug, sit, lie, talk (gesturing while speaking).
+- Figures are world geometry: lit by the scene, cast shadows, outlined by the ink pass in their posed shape (the ink
+  normal pass supports skinning). Face them 3/4 to the camera (`yaw` ≈ .3).

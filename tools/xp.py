@@ -119,7 +119,8 @@ class VoiceStudio:
         elif cfg.get('_import'): self.ref, self.ref_text = b'', ''                 # --import-from: recorded audio, no voice sample needed
         else: die(f"voice sample '{os.path.basename(vd)}' not found in .mega-shot/voices/ — xp voice add --archetype documentarian (built-in English narrator), "
                   f"xp voice add <audio-or-video> --name <name> --consent, or narrate your own recordings with --import-from <folder>")
-        self.key = hashlib.sha1(self.ref + self.ref_text.encode() + self.seed.encode()).hexdigest()[:10]
+        self.engine = str(cfg.get('engine', '') or '')                             # giong.engine: VoiceStudio TTS engine, e.g. voxcpm2 (Apache-2.0); empty = the app's active engine (OmniVoice is non-commercial)
+        self.key = hashlib.sha1(self.ref + self.ref_text.encode() + self.seed.encode() + self.engine.encode()).hexdigest()[:10]
         self.denoise = 'true' if cfg.get('denoise') else 'false'                  # VoiceStudio denoise hard-gates every pause to digital silence → chopped sentence ends; off by default, mild afftdn instead
         self.khoa = KhoaGiong(root); self.num_step = str(cfg.get('num_step', 16))   # giong.num_step: inference steps (default 32 in VoiceStudio; 16 ≈ same quality, faster)
     def ping(self):
@@ -131,6 +132,7 @@ class VoiceStudio:
         bd = uuid.uuid4().hex; body = b''
         f = {'text': text, 'language': LANG_NAME.get(self.lang, self.lang), 'ref_text': self.ref_text, 'seed': self.seed, 'num_step': self.num_step, 'denoise': self.denoise}
         if duration: f['duration'] = f'{duration:.2f}'                          # explicit length: VoiceStudio's own estimate can be too short → last word cut
+        if self.engine: f['engine'] = self.engine
         for k, v in f.items():
             body += f'--{bd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode('utf-8')
         body += f'--{bd}\r\nContent-Disposition: form-data; name="ref_audio"; filename="ref.wav"\r\nContent-Type: audio/wav\r\n\r\n'.encode() + self.ref + f'\r\n--{bd}--\r\n'.encode()

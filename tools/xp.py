@@ -987,6 +987,17 @@ def duyet_phim(vid, D, tl, R):
     L += ['', '## Verdict', '', '- Average: ', '- Pass / Not yet: ', '- Fixes in order (scene/id · task · command, e.g. `xp narrate --redo <id>`, `xp render --scene <id>`): ', '']
     open('build/duyet_phim.md', 'w', encoding='utf-8').write('\n'.join(L))
 
+def cmd_frameqa(a):
+    here = os.path.dirname(os.path.abspath(__file__))
+    if not os.path.exists(a.video): sys.exit(f'no such video: {a.video}')
+    cmd = [sys.executable, os.path.join(here, 'frame_qa.py'), a.video, '--out', a.out] + (['--shots', a.shots] if a.shots else [])
+    sys.exit(subprocess.run(cmd).returncode)
+
+def cmd_sfxgen(a):
+    here = os.path.dirname(os.path.abspath(__file__))
+    cmd = ['uv', 'run', '--quiet', '--no-project', '--with', 'numpy', '--with', 'scipy', 'python', os.path.join(here, 'cartoon_audio', 'sfxgen.py'), a.action] + ([a.name] if a.name else []) + a.kv + ['--seed', str(a.seed)] + (['--out', a.out] if a.out else [])
+    sys.exit(subprocess.run(cmd).returncode)
+
 def cmd_kiemtra(a):
     if getattr(a, 'loai', None) == 'kichban': return cmd_kichban(a)
     s = load_spec(); tl = json.load(open('build/timeline.json', encoding='utf-8')); name = s.get('ten', os.path.basename(os.getcwd()))
@@ -1337,7 +1348,7 @@ def main():
     p.add_argument('--json', action='store_true'); p.add_argument('--quick', action='store_true', help='skip the browser test'); p.add_argument('--no-launch', action='store_true', help='do not start VoiceStudio')
     p.set_defaults(f=mod('setup'))
     p = sp.add_parser('new', help='create videos/<name> from a template'); p.add_argument('ten', metavar='name'); p.add_argument('--format', dest='khung', default='9x16', choices=list(FORMATS))
-    p.add_argument('--template', dest='mau', default='trong', help='footage | blank | threejs | blender | ai-image | manifesto | medical | news | story | philosophy (old names: trong, anh-ai, tuyen-ngon, y-khoa, tin-tuc, truyen, triet-ly)'); p.set_defaults(f=cmd_moi)
+    p.add_argument('--template', dest='mau', default='trong', help='footage | blank | threejs | cartoon3d | blender | ai-image | manifesto | medical | news | story | philosophy (old names: trong, anh-ai, tuyen-ngon, y-khoa, tin-tuc, truyen, triet-ly)'); p.set_defaults(f=cmd_moi)
     for nm, f, h in [('narrate', cmd_giong, 'generate the narration voice per scene → build/timeline.json'), ('all', cmd_tatca, 'narrate → mix → render → export → check')]:
         p = sp.add_parser(nm, help=h); p.add_argument('--import-from', dest='nhap_tu', help='use recorded audio files instead of VoiceStudio'); p.add_argument('--redo', dest='lam_lai', nargs='*', help='regenerate these scene ids (all if empty)')
         p.add_argument('--fps', type=int, default=30); p.add_argument('--page', dest='trang', default='film.html'); p.add_argument('--limit', dest='gioi_han', type=float, default=29); p.set_defaults(f=f)
@@ -1362,6 +1373,8 @@ def main():
     p = sp.add_parser('clip', help='take scenes from an online video: licence check → download (yt-dlp) → scene/text/transcript analysis → ready `tim` entries'); p.add_argument('url'); p.add_argument('--name'); p.add_argument('--consent', help='only for sources without an open licence: who allowed it / why you may use it (logged; blocked on auto channels)'); p.add_argument('--lang'); p.add_argument('--no-words', action='store_true'); p.set_defaults(f=cmd_clip)
     p = sp.add_parser('grade', help='colour-match footage shots + film look (`mau: { kieu: am-dien-anh|net-tuong-phan|khong, muc: 0.6 }`); runs after `assets` automatically'); p.add_argument('canh', nargs='*', metavar='scene'); p.add_argument('--force', action='store_true', help='grade again even if already graded (stacks — prefer re-extracting)'); p.set_defaults(f=cmd_grade)
     p = sp.add_parser('check', help='quality check of the export · `check script` scores the script before narration'); p.add_argument('loai', nargs='?', choices=['script'], metavar='script'); p.set_defaults(f=cmd_kiemtra)
+    p = sp.add_parser('frameqa', help='frame-by-frame QA of a rendered video: black/white/frozen/pop frames, loudness, per-shot colour stats, 2 s contact sheets (tools/frame_qa.py)'); p.add_argument('video'); p.add_argument('--out', default='build/frameqa'); p.add_argument('--shots', help='JSON with shots / planned flashes and crossfades'); p.set_defaults(f=cmd_frameqa)
+    p = sp.add_parser('sfxgen', help='procedural cartoon sound effects, nothing to download: `sfxgen list` | `sfxgen render <name> [k=v …] [--seed N] [--out file.wav]`'); p.add_argument('action', choices=['list', 'render']); p.add_argument('name', nargs='?'); p.add_argument('kv', nargs='*'); p.add_argument('--seed', type=int, default=7); p.add_argument('--out'); p.set_defaults(f=cmd_sfxgen)
     p = sp.add_parser('publish', help='publishing package: titles, description, tags, hashtags, captions, credits'); p.set_defaults(f=cmd_dangbai)
     p = sp.add_parser('sfx', help='sound library: kenney.nl CC0 packs + natural sounds (kenney list | kenney add <pack…>|all | add <file> --name --license --source | search <words> | list)')
     p.add_argument('action', choices=['kenney', 'search', 'list', 'add']); p.add_argument('args', nargs='*')

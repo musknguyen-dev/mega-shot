@@ -1,0 +1,15 @@
+# video.yaml — cartoon-in-3D story short. Edit it, then run: xp narrate → xp preview → xp mix → xp render → xp export → xp check → xp frameqa
+# Script formula (hook paradox → setting → escalation → "You see," → ironic payoff): references/cartoon-3d-story.md
+name: __TEN__
+format: __KHUNG__
+language: en
+loudness: -14
+voice: { sample: documentarian, volume: 0.55, speed: 1.0, seed: 1234 }
+style: { accent: "#7fd8bf" }
+sfx: { auto: false }
+scenes:
+  - id: hook
+    narration: Seventy-four soldiers knocked down an iron bridge just by walking across it.
+  - id: setting
+    extra: 1.0
+    narration: This is where your story's setting goes, in the present tense, with one concrete number.

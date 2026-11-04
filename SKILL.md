@@ -61,7 +61,7 @@ high-quality upload file, a < 29 MB phone preview, subtitles and a publishing pa
    ask: family first (real images / drawn 2D / 3D / art style & AI images), then the exact look, with a recommendation.
    Also show `references/text-styles/overview-subtitles.gif` + `overview-titles.gif` and recommend a pairing. Record
    `style: { kind, huashu, subtitle_style, title_style }` ([references/styles.md](references/styles.md), [references/text-styles.md](references/text-styles.md)).
-2. **`xp new <name> --format 9x16|16x9|1x1 --template <t>`** — `footage` (recommended), `blank`, `threejs`, `blender`,
+2. **`xp new <name> --format 9x16|16x9|1x1 --template <t>`** — `footage` (recommended), `blank`, `threejs`, `cartoon3d`, `blender`,
    `ai-image`, `manifesto`, `medical`, `news`, `story`, `philosophy`.
 3. **Research → `nghien_cuu.md`** (search the web if your agent can): facts with sources, mechanisms, comparisons,
    misconceptions ([references/script-and-voice.md](references/script-and-voice.md), [references/sensitive-topics.md](references/sensitive-topics.md)).
@@ -80,6 +80,9 @@ high-quality upload file, a < 29 MB phone preview, subtitles and a publishing pa
     render is cached per scene, so fix only what broke, at most 3 passes. Open `build/kiem_cat/tong.jpg`. Have
     `build/duyet_phim.md` filled by an independent reviewer (second agent if available, otherwise a separate careful
     pass) — pass = every dimension ≥ 7, average ≥ 8 ([references/quality-checks.md](references/quality-checks.md)).
+    Optional: `xp frameqa <export.mp4>` checks every frame (black / white / frozen / pop frames, loudness, per-shot colour
+    stats, contact sheets). Story shorts in 2D-in-3D: [references/cartoon-3d-story.md](references/cartoon-3d-story.md);
+    synthesized effects without downloads: `xp sfxgen list`.
 11. **English subtitles:** `xp subtitles` writes `out/subtitles/en.todo.json` for non-English videos → you translate it
     to `en.json` (same ids, keep `_cues_sha`) → run `xp subtitles` again.
 12. **Deliver:** send/show the user the export and phone preview, and paste the title, caption and hashtags into chat
